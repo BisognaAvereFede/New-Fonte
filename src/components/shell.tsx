@@ -1,6 +1,7 @@
 // Sidebar, header, ricerca ⌘K e menu account. AffectUI gratuito non ha App Shell né Command Menu (solo Pro):
 // sono fatti qui con i token AffectUI; dentro si usano i suoi Select, DropdownMenu, Dialog, Button, Avatar, Kbd.
 import * as React from "react"
+import { UpdatesSettings } from "@/components/updates"
 import {
   ArrowDown01Icon, ComputerIcon, DeliveryTruck01Icon, FileImportIcon, Folder01Icon, Moon02Icon,
   ImageUploadIcon, KeyboardIcon, Search01Icon, Calendar03Icon, FolderOpenIcon, RepeatIcon, Settings01Icon, UserSwitchIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, StarIcon, Sun01Icon, UserIcon,
@@ -365,6 +366,7 @@ function Account({ fonte, theme, setTheme, onHelp, onOnboarding }: { fonte: Font
             </Tip>
           </li>
           <AssistenteSettings />
+          <UpdatesSettings />
         </ul>
       </Dialog>
     </>
