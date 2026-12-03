@@ -2,11 +2,23 @@
   "name": "fonte",
   "private": true,
   "version": "1.0.0",
+  "main": "electron/main.cjs",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview --port 4321 --strictPort"
+    "preview": "vite preview --port 4321 --strictPort",
+    "desktop": "npm run build && electron .",
+    "dist:win": "npm run build && electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "it.newfonte.desktop",
+    "productName": "New Fonte",
+    "files": ["dist/**/*", "electron/**/*", "!node_modules/**/*"],
+    "npmRebuild": false,
+    "directories": { "output": "release" },
+    "win": { "target": "nsis" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
   },
   "dependencies": {
     "@hugeicons/core-free-icons": "4.4.0",
@@ -31,6 +43,8 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "tailwindcss": "^4.3.5",
     "typescript": "6.0.3",
     "vite": "8.3.8"
