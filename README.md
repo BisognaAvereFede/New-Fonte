@@ -22,6 +22,12 @@ npm run build
 
 I file Excel e gli altri dati aziendali usati localmente non fanno parte della repository.
 
+## Nami locale
+
+Nami è facoltativa. Per usarla su Windows, installa e avvia Ollama (https://ollama.com/download/windows), poi seleziona **Attiva Nami** in Fonte: il modello `qwen3:4b-instruct-2507-q4_K_M` viene scaricato tramite Ollama (circa 2,5 GB). Serve una connessione per il download; le richieste successive sono inviate soltanto a Ollama sul computer locale. Le risposte possono contenere errori e vanno verificate; gli allegati e la dettatura non sono supportati. Le proposte non vengono scritte nel file Excel senza l'azione dell'utente.
+
+Fonte invia a Nami i totali calcolati e i dettagli di un massimo di 100 clienti alla volta, indicando quando i dettagli sono incompleti. Disattivare Nami in Fonte non cancella il modello condiviso da Ollama. I requisiti di RAM e le prestazioni dipendono dal computer.
+
 ## Aggiornamenti Windows
 
 La versione desktop controlla gli aggiornamenti all'avvio e ogni sei ore. Quando il download è pronto, l'utente può riavviare dalle impostazioni. Serve un repository pubblico e una connessione Internet. La prima versione con questa funzione deve essere installata manualmente: le versioni precedenti non hanno un updater.

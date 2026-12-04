@@ -1,4 +1,15 @@
 const { contextBridge, ipcRenderer } = require("electron")
+contextBridge.exposeInMainWorld("fonteNami", {
+  status: () => ipcRenderer.invoke("nami:status"),
+  install: () => ipcRenderer.invoke("nami:install"),
+  cancel: () => ipcRenderer.invoke("nami:cancel"),
+  chat: (question, context) => ipcRenderer.invoke("nami:chat", question, context),
+  subscribe: (callback) => {
+    const handler = (_event, state) => callback(state)
+    ipcRenderer.on("nami:state", handler)
+    return () => ipcRenderer.removeListener("nami:state", handler)
+  },
+})
 if (process.platform === "win32") {
   document.addEventListener("DOMContentLoaded", () => {
     document.documentElement.classList.add("fonte-desktop")

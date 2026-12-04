@@ -1,4 +1,4 @@
-// Assistente AI: solo la grafica della chat. Le risposte arrivano da rispondi() in lib/assistente (oggi finto).
+// Chat locale con Nami.
 import * as React from "react"
 import { createPortal } from "react-dom"
 import Markdown from "react-markdown"
@@ -8,7 +8,6 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Icon } from "@/components/icon"
 import { NamiDrop } from "@/components/nami-drop"
-import { NamiDictation } from "@/components/nami-dictation"
 import { PromptComposer } from "@/components/prompt-composer"
 import { IconButton } from "@/components/ui/icon-button"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -54,11 +53,10 @@ export function Assistente({ fonte, newOrder }: PageProps) {
   React.useLayoutEffect(() => {
     setRail(document.getElementById("nami-chat-rail"))
   }, [])
-  const { installed, progress } = useAssistente()
+  const { installed, progress, error, status } = useAssistente()
   const [chats, setChats] = React.useState<Chat[]>(readChats)
   const [activeId, setActiveId] = React.useState(() => chats[0].id)
   const [text, setText] = React.useState("")
-  const [files, setFiles] = React.useState<File[]>([])
   const [busy, setBusy] = React.useState(false)
   const [copied, setCopied] = React.useState<number | null>(null)
   const [rating, setRating] = React.useState<Record<number, "up" | "down" | undefined>>({})
@@ -84,7 +82,6 @@ export function Assistente({ fonte, newOrder }: PageProps) {
     setChats((current) => [chat, ...current])
     setActiveId(chat.id)
     setText("")
-    setFiles([])
     window.setTimeout(() => composer.current?.querySelector<HTMLElement>('[role="textbox"]')?.focus(), 0)
   }
   const removeChat = (id: string) => {
@@ -104,9 +101,9 @@ export function Assistente({ fonte, newOrder }: PageProps) {
             bare
             tall
             icon={AiMagicIcon}
-            title="L’anteprima di Nami non è attiva"
-            text={`Attiva l’anteprima di Nami. L’installazione è simulata e il modello AI non è ancora disponibile.`}
-            action={progress != null ? <div style={{ width: 260 }}><Avanzamento progress={progress} /></div> : <Button size="sm" onClick={avvia}>Installa</Button>}
+            title="Nami non è attiva"
+            text={error || "Attiva Qwen3 4B locale: richiede Ollama avviato e circa 2,5 GB per il modello."}
+            action={progress != null ? <div style={{ width: 260 }}><Avanzamento progress={progress} /></div> : <><Button size="sm" onClick={avvia}>Attiva Nami</Button>{status === "offline" && <a href="https://ollama.com/download/windows" target="_blank" rel="noreferrer"> Scarica Ollama</a>}</>}
           />
         </div>
       </section>
@@ -114,21 +111,21 @@ export function Assistente({ fonte, newOrder }: PageProps) {
 
   async function send(q: string) {
     q = q.trim()
-    if ((!q && !files.length) || busy) return
-    const attachments = files.map((f) => f.name)
-    const shownText = q || "Ho allegato dei file."
+    if (!q || busy) return
+    const shownText = q
     setText("")
-    setFiles([])
     setChats((current) => current.map((chat) => chat.id === activeId ? {
       ...chat,
       title: chat.messages.length ? chat.title : chatTitle(shownText),
       updatedAt: Date.now(),
-      messages: [...chat.messages, { id: chat.messages.length, from: "user", text: shownText, attachments }],
+      messages: [...chat.messages, { id: chat.messages.length, from: "user", text: shownText }],
     } : chat))
     setBusy(true)
     try {
-      const r = await rispondi(q, { kam, orders: await loadOrders() })
+      const r = await rispondi(q, { kam, orders: await loadOrders(), history: msgs })
       setMsgs((m) => [...m, { id: m.length, from: "assistant", ...r }])
+    } catch (e) {
+      setMsgs((m) => [...m, { id: m.length, from: "assistant", text: (e as Error).message || "Non riesco a rispondere. Riprova." }])
     } finally {
       setBusy(false)
     }
@@ -244,27 +241,13 @@ export function Assistente({ fonte, newOrder }: PageProps) {
             inlineMarkdownLists
             className="nami-composer"
             placeholder="Chiedi a Nami…"
+            maxLength={4000}
             value={text}
             onValueChange={setText}
             onSubmit={send}
             status={busy ? "submitted" : "ready"}
-            toolbar={!busy && (
-              <NamiDictation key={activeId} onText={(dictated) => {
-                setText((draft) => draft.trimEnd() ? `${draft.trimEnd()} ${dictated}` : dictated)
-                composer.current?.querySelector<HTMLElement>('[role="textbox"]')?.focus()
-              }} />
-            )}
-            allowEmpty={files.length > 0}
-            onFilesSelected={(added) => setFiles((current) => [...current, ...added])}
-            attachments={files.length > 0 && files.map((file, i) => (
-              <span className="f-ai__file" key={`${file.name}-${i}`}>
-                <Icon icon={Attachment01Icon} size={14} />
-                {file.name}
-                <button type="button" aria-label={`Rimuovi ${file.name}`} onClick={() => setFiles((current) => current.filter((_, n) => n !== i))}>×</button>
-              </span>
-            ))}
           />
-          <p className="f-muted f-ai__note">Invio per mandare · Maiusc+Invio per andare a capo</p>
+          <p className="f-muted f-ai__note">Modello locale · Verifica risposte e calcoli · Gli allegati non sono ancora supportati</p>
         </div>
       </div>
     </div>
