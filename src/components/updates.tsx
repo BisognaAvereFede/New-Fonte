@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Button } from "@/components/ui/button"
-import { makeUpdateBackup, restoreUpdateBackup, validateUpdateBackup, type UpdateBackup } from "@/lib/update-backup"
+import { makeConfiguredBackup, makeUpdateBackup, restoreUpdateBackup, validateUpdateBackup, type UpdateBackup } from "@/lib/update-backup"
+import { backupProblem } from "@/lib/backup-error"
 
 type UpdateState = { version: string; status: "idle" | "checking" | "downloading" | "current" | "ready" | "error" | "unavailable"; availableVersion?: string; percent?: number }
 type UpdatesAPI = { getState(): Promise<UpdateState>; check(): Promise<UpdateState>; install(snapshot: UpdateBackup): Promise<void>; openBackups(): Promise<void>; chooseBackup(): Promise<unknown>; saveBeforeRestore(snapshot: UpdateBackup): Promise<void>; saveBackup(snapshot: UpdateBackup): Promise<void>; subscribe(callback: (state: UpdateState) => void): () => void }
@@ -52,16 +53,18 @@ export function UpdatesSettings() {
   return <li>
     <div className="f-grow" aria-live="polite">
       <div style={{ fontWeight: 500 }}>Aggiornamenti · {state.version}</div>
-      <div className="f-muted">{backupBusy ? "Salvataggio e verifica della copia di sicurezza…" : backupError || backupMessage || descriptions[state.status]}</div>
+      <div className="f-muted">{backupBusy ? "Salvataggio e verifica della copia di sicurezza…" : descriptions[state.status]}</div>
+      {backupError && <div role="alert" className="f-muted">{backupError}</div>}
+      {!backupError && backupMessage && <div role="status" className="f-muted">{backupMessage}</div>}
       <div className="f-muted">La copia include profilo, impostazioni, note e ordini. I file Excel e le loro copie restano nelle cartelle originali.</div>
       <button type="button" className="f-link f-muted" onClick={() => void window.fonteUpdates?.openBackups().catch(() => setBackupError("Impossibile aprire la cartella delle copie."))}>Apri cartella delle copie</button>
       <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", gap: 8 }}>
-        <Button size="sm" variant="secondary" disabled={backupBusy} onClick={() => { void (async () => { setBackupBusy(true); setBackupError(""); setBackupMessage(""); try { await window.fonteUpdates!.saveBackup(await makeUpdateBackup()); setBackupMessage("Copia di Fonte salvata e verificata su questo computer.") } catch { setBackupError("Non riesco a salvare la copia. Controlla spazio e permessi.") } finally { setBackupBusy(false) } })() }}>Crea copia ora</Button>
+        <Button size="sm" variant="secondary" disabled={backupBusy} onClick={() => { void (async () => { setBackupBusy(true); setBackupError(""); setBackupMessage(""); let stage: "lettura" | "salvataggio" = "lettura"; try { const snapshot = await makeConfiguredBackup(); stage = "salvataggio"; await window.fonteUpdates!.saveBackup(snapshot); setBackupMessage("Copia di Fonte salvata e verificata su questo computer.") } catch (error) { setBackupError(backupProblem(error, stage)) } finally { setBackupBusy(false) } })() }}>Crea copia ora</Button>
         <BackupRestore />
       </div>
     </div>
     {state.status === "ready"
-      ? <Button size="sm" variant="secondary" disabled={backupBusy} onClick={() => { void (async () => { setBackupBusy(true); setBackupError(""); try { const snapshot = await makeUpdateBackup(); await window.fonteUpdates!.install(snapshot) } catch { setBackupError("Copia di sicurezza non riuscita: aggiornamento non installato."); setBackupBusy(false) } })() }}>Riavvia e aggiorna</Button>
+      ? <Button size="sm" variant="secondary" disabled={backupBusy} onClick={() => { void (async () => { setBackupBusy(true); setBackupError(""); let stage: "lettura" | "salvataggio" = "lettura"; try { const snapshot = await makeConfiguredBackup(); stage = "salvataggio"; await window.fonteUpdates!.install(snapshot) } catch (error) { setBackupError(`Aggiornamento non installato. ${backupProblem(error, stage)}`); setBackupBusy(false) } })() }}>Riavvia e aggiorna</Button>
       : <Button size="sm" variant="secondary" disabled={["checking", "downloading", "unavailable"].includes(state.status)} onClick={() => void window.fonteUpdates?.check()}>Controlla</Button>}
   </li>
 }

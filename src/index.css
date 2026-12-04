@@ -236,7 +236,7 @@ html.fonte-desktop .f-onboard { min-height: calc(100dvh - 84px); }
 .f-grid > .ui-crd > .ui-crd__card { flex: 1; }
 .f-fill { flex: 1; display: flex; flex-direction: column; }
 .f-settings li { gap: 16px; padding: 12px 0; }
-.f-settings .f-grow { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.f-list.f-settings .f-grow { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 .f-tipwrap { display: inline-flex; border-radius: var(--f-radius); }
 .f-tipwrap:focus-visible { outline: 2px solid var(--f-focus); outline-offset: 2px; }
 .f-page { width: 100%; max-width: 1200px; margin: 0 auto; padding: 32px 32px 64px; display: flex; flex-direction: column; gap: 24px; }

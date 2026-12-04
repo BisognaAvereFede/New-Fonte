@@ -57,13 +57,25 @@ export async function makeUpdateBackup(): Promise<UpdateBackup> {
     } else if (value instanceof File) {
       database.push({ key, kind: "file", name: value.name, type: value.type, lastModified: value.lastModified, base64: await encodeFile(value) })
     } else {
-      assertPlain(value)
+      try { assertPlain(value) } catch (error) {
+        const type = value === null ? "null" : Array.isArray(value) ? "array" : typeof value === "object" ? Object.prototype.toString.call(value) : typeof value
+        throw new Error(`Formato non supportato nella voce locale "${key}" (${type}).`, { cause: error })
+      }
       const encoded = JSON.stringify(value)
       if (encoded === undefined) throw new Error(`Non riesco a salvare la copia dei dati: ${key}.`)
       database.push({ key, kind: "json", value: JSON.parse(encoded) })
     }
   }
   return { format: "fonte-update-backup", schema: 1, createdAt: new Date().toISOString(), localStorage: local, database }
+}
+
+// Settings are reachable only after onboarding: a missing flag here indicates
+// that persistent storage may not have been read correctly. Never treat an
+// empty snapshot as a valid pre-update backup in that state.
+export async function makeConfiguredBackup(): Promise<UpdateBackup> {
+  const snapshot = await makeUpdateBackup()
+  if (snapshot.localStorage["fonte-onboarding-complete"] !== "yes") throw new Error("La configurazione salvata non è leggibile: copia e aggiornamento interrotti.")
+  return snapshot
 }
 
 export function validateUpdateBackup(input: unknown): UpdateBackup {

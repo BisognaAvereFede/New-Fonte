@@ -13,7 +13,7 @@ test("an update can start only after a verified backup", async () => {
   updater.quitAndInstall = () => { installs++ }
   const handlers = new Map()
   const electron = {
-    app: { isPackaged: true, getVersion: () => "1.0.0", getPath: () => appData, setPath: () => {}, whenReady: () => new Promise(() => {}), on: () => {} },
+    app: { isPackaged: true, getVersion: () => "1.0.0", getPath: () => appData, setPath: () => {}, requestSingleInstanceLock: () => true, whenReady: () => new Promise(() => {}), on: () => {} },
     BrowserWindow: { getAllWindows: () => [], fromWebContents: () => null },
     shell: {}, dialog: {}, ipcMain: { handle: (name, fn) => handlers.set(name, fn), on: () => {} },
   }

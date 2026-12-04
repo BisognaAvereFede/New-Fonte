@@ -7,6 +7,8 @@ const { createNami } = require("./nami.cjs")
 
 // Keep the existing desktop profile when the product's display name changes.
 if (app.isPackaged) app.setPath("userData", path.join(app.getPath("appData"), "fonte"))
+const hasInstanceLock = app.requestSingleInstanceLock()
+if (!hasInstanceLock) app.quit()
 const nami = createNami({ emit: (state) => { for (const win of BrowserWindow.getAllWindows()) win.webContents.send("nami:state", state) } })
 ipcMain.handle("nami:status", () => nami.status())
 ipcMain.handle("nami:install", () => nami.install())
@@ -82,10 +84,19 @@ function createWindow() {
   win.webContents.on("will-navigate", (event) => event.preventDefault())
   void win.loadFile(path.join(__dirname, "../dist/index.html"))
 }
-app.whenReady().then(() => {
-  createWindow()
-  void checkUpdates()
-  setInterval(() => { void checkUpdates() }, 6 * 60 * 60 * 1000).unref()
-  app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow() })
-})
+if (hasInstanceLock) {
+  app.on("second-instance", () => {
+    const win = BrowserWindow.getAllWindows()[0]
+    if (!win) return
+    if (win.isMinimized()) win.restore()
+    win.show()
+    win.focus()
+  })
+  app.whenReady().then(() => {
+    createWindow()
+    void checkUpdates()
+    setInterval(() => { void checkUpdates() }, 6 * 60 * 60 * 1000).unref()
+    app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow() })
+  })
+}
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit() })
