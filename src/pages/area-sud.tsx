@@ -7,8 +7,14 @@ import type { PageProps } from "@/pages/types"
 type K = "name" | "y25" | "budget" | "cons" | "stima" | "vs25"
 
 export function AreaSud({ fonte }: PageProps) {
-  const rows = Object.values(fonte.file!.kams).map((k) => ({ name: k.name, ...totals(k.clients) }))
-  const all = totals(Object.values(fonte.file!.kams).flatMap((k) => k.clients))
+  const rows = Object.values(fonte.file!.kams).map((k) => {
+    const total = totals(k.clients)
+    return { name: k.name, ...total, budget: k.areaBudget ?? total.budget }
+  })
+  const all = {
+    ...totals(Object.values(fonte.file!.kams).flatMap((k) => k.clients)),
+    budget: rows.reduce((sum, row) => sum + row.budget, 0),
+  }
   const [sort, toggle] = useSort<K>("stima")
   const list = sortBy(rows, (r) => (sort.key === "vs25" ? r.vs25 ?? -Infinity : r[sort.key]), sort.dir)
   const head = (k: K, label: string, num = true) => <SortHead k={k} label={label} sort={sort} toggle={toggle} num={num} />

@@ -10,7 +10,7 @@ export const nf = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 0 })
 export const pf = new Intl.NumberFormat("it-IT", { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "always" })
 
 export type Client = { name: string; y25: number; budget: number; weeks: number[]; fams: number[]; cons: number; stima: number }
-export type Kam = { name: string; famNames: string[]; clients: Client[] }
+export type Kam = { name: string; famNames: string[]; clients: Client[]; areaBudget?: number }
 export type Kams = Record<string, Kam>
 
 export function num(v: unknown): number {
@@ -22,6 +22,14 @@ export function num(v: unknown): number {
 
 export const sum = <T,>(a: T[], f: (x: T) => number) => a.reduce((s, x) => s + f(x), 0)
 export const ratio = (a: number, b: number) => (b ? a / b - 1 : null)
+
+const normalizedName = (value: unknown) =>
+  String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/gi, " ")
+    .trim()
+    .toLowerCase()
 
 // Un foglio venditore ha "CAMPO CLIENTE…" in A1. Le righe finiscono a "TOTALE COMPLESSIVO".
 export function parseWorkbook(wb: XLSX.WorkBook): Kams {
@@ -44,6 +52,18 @@ export function parseWorkbook(wb: XLSX.WorkBook): Kams {
       clients.push({ name: nm, y25: num(r[1]), budget: num(r[2]), weeks, fams, cons, stima })
     }
     kams[name] = { name, famNames, clients }
+  }
+
+  // Il budget dell'Area Sud è nel foglio "Budget FAM", su una riga per KAM.
+  // Non lo distribuiamo sui clienti: serve solo al confronto aggregato per venditore.
+  const budgetSheetName = wb.SheetNames.find((name) => normalizedName(name) === "budget fam")
+  if (budgetSheetName) {
+    const rows = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[budgetSheetName], { header: 1, defval: null })
+    for (const kam of Object.values(kams)) {
+      const key = normalizedName(kam.name)
+      const row = rows.find((r) => normalizedName(r[0]).split(" ").includes(key))
+      if (row) kam.areaBudget = num(row[1])
+    }
   }
   return kams
 }
