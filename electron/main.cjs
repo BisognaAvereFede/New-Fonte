@@ -4,9 +4,15 @@ const fs = require("node:fs/promises")
 const { randomUUID } = require("node:crypto")
 const { saveBackup } = require("./backup-store.cjs")
 const { autoUpdater } = require("electron-updater")
+const { createNami } = require("./nami.cjs")
 
 // Keep the existing desktop profile when the product's display name changes.
 if (app.isPackaged) app.setPath("userData", path.join(app.getPath("appData"), "fonte"))
+const nami = createNami({ emit: (state) => { for (const win of BrowserWindow.getAllWindows()) win.webContents.send("nami:state", state) } })
+ipcMain.handle("nami:status", () => nami.status())
+ipcMain.handle("nami:install", () => nami.install())
+ipcMain.handle("nami:cancel", () => nami.cancel())
+ipcMain.handle("nami:chat", (_event, question, context) => nami.chat(question, context))
 
 let updateState = { status: "idle", version: app.getVersion() }
 function setUpdate(status, details = {}) {

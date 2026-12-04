@@ -7,7 +7,7 @@ import { Icon } from "@/components/icon"
 import { Logo } from "@/components/logo"
 import { BackupRestore } from "@/components/updates"
 import { Avanzamento } from "@/components/assistente"
-import { AI_SIZE, installa, nonOra, useAssistente } from "@/lib/assistente"
+import { AI_SIZE, annullaInstallazione, installa, nonOra, useAssistente } from "@/lib/assistente"
 import { completeOnboarding, getProfileName, getProfilePhoto, photoFromFile, setProfileName, setProfilePhoto } from "@/lib/profile"
 import type { Fonte } from "@/hooks/use-fonte"
 
@@ -20,7 +20,7 @@ export function Onboarding({ fonte, onComplete, replay = false }: { fonte: Fonte
   const [photo, setPhoto] = React.useState(getProfilePhoto)
   const [error, setError] = React.useState("")
   const [source, setSource] = React.useState<Source>(null)
-  const { installed, progress } = useAssistente()
+  const { installed, progress, error: aiError, status: aiStatus } = useAssistente()
   const photoInput = React.useRef<HTMLInputElement>(null)
   const fileInput = React.useRef<HTMLInputElement>(null)
   const hasFolder = !!window.fonteFiles || "showDirectoryPicker" in window
@@ -117,12 +117,14 @@ export function Onboarding({ fonte, onComplete, replay = false }: { fonte: Fonte
             <>
               <p className="f-onboard__eyebrow">Passaggio 3 di 3</p>
               <h1>Vuoi aggiungere Nami?</h1>
-              <p className="f-onboard__intro">Prova l'anteprima di Nami, la tua assistente per ordini e riepiloghi. L'installazione è simulata: il modello AI non è ancora disponibile.</p>
+              <p className="f-onboard__intro">Nami usa Qwen3 4B sul tuo computer per aiutarti con ordini e riepiloghi. Richiede Ollama avviato; i dati restano in locale.</p>
               <div className="f-onboard__ai">
                 <span><Icon icon={AiMagicIcon} size={22} /></span>
-                <div><strong>Anteprima di Nami</strong><small>{installed ? "Anteprima attiva." : `Facoltativo · il futuro modello potrà occupare ${AI_SIZE}`}</small></div>
+                <div><strong>Nami locale</strong><small>{installed ? "Nami è attiva." : `Facoltativo · download del modello ${AI_SIZE}`}</small></div>
               </div>
               {progress != null && <Avanzamento progress={progress} />}
+              {progress != null && <Button variant="ghost" size="sm" onClick={() => void annullaInstallazione()}>Annulla download</Button>}
+              {aiError && <p className="f-onboard__status" role="alert">{aiError} {aiStatus === "offline" && <a href="https://ollama.com/download/windows" target="_blank" rel="noreferrer">Scarica Ollama per Windows</a>}</p>}
               {error && <p className="f-onboard__status" role="alert">{error}</p>}
               <div className="f-onboard__footer">
                 <Button variant="ghost" icon={<Icon icon={ArrowLeft01Icon} />} disabled={progress != null} onClick={() => setStep(2)}>Indietro</Button>
