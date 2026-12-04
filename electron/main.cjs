@@ -2,6 +2,9 @@ const { app, BrowserWindow, shell, ipcMain } = require("electron")
 const path = require("node:path")
 const { autoUpdater } = require("electron-updater")
 
+// Keep the existing desktop profile when the product's display name changes.
+if (app.isPackaged) app.setPath("userData", path.join(app.getPath("appData"), "fonte"))
+
 let updateState = { status: "idle", version: app.getVersion() }
 function setUpdate(status, details = {}) {
   updateState = { version: app.getVersion(), status, ...details }
@@ -25,13 +28,20 @@ async function checkUpdates() {
 ipcMain.handle("updates:state", () => updateState)
 ipcMain.handle("updates:check", async () => { void checkUpdates(); return updateState })
 ipcMain.handle("updates:install", () => { if (updateState.status === "ready") autoUpdater.quitAndInstall() })
+ipcMain.on("window:theme", (event, dark) => {
+  if (typeof dark !== "boolean") return
+  const win = BrowserWindow.fromWebContents(event.sender)
+  if (win && process.platform === "win32") win.setTitleBarOverlay({ color: "#00000000", symbolColor: dark ? "#ededed" : "#171717", height: 36 })
+})
 
 function createWindow() {
   const win = new BrowserWindow({
     width: 1440, height: 900, minWidth: 900, minHeight: 650,
-    title: "New Fonte",
+    title: "Fonte",
+    ...(process.platform === "win32" ? { titleBarStyle: "hidden", titleBarOverlay: { color: "#00000000", symbolColor: "#171717", height: 36 }, autoHideMenuBar: true } : {}),
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, "preload.cjs") },
   })
+  if (process.platform === "win32") win.setMenu(null)
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("https://")) void shell.openExternal(url)
     return { action: "deny" }

@@ -143,6 +143,15 @@ button.f-link:focus-visible, .f-plain:focus-visible { outline: 2px solid var(--f
 /* ---------- Shell: come App Shell "inset" di AffectUI (Pro, rifatto con i token gratuiti) ----------
    Tutta la finestra è grigia; la sidebar sta sul grigio senza bordo, la pagina è un pannello bianco arrotondato. */
 body { background: var(--f-side); }
+.f-titlebar { display: none; }
+html.fonte-desktop .f-titlebar {
+  display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 160px 0 16px;
+  background: var(--f-side); color: var(--f-muted); font-size: 13px; font-weight: 500;
+  -webkit-app-region: drag; user-select: none;
+}
+html.fonte-desktop .f-titlebar .f-logo__mark { width: 12px; }
+html.fonte-desktop .f-app, html.fonte-desktop .f-side { height: calc(100dvh - 36px); }
+html.fonte-desktop .f-onboard { min-height: calc(100dvh - 84px); }
 .f-app { display: grid; grid-template-columns: auto minmax(0, 1fr); height: 100dvh; }
 .f-side {
   height: 100dvh; width: 272px;
