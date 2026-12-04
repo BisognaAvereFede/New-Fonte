@@ -23,7 +23,7 @@ export function Onboarding({ fonte, onComplete, replay = false }: { fonte: Fonte
   const { installed, progress } = useAssistente()
   const photoInput = React.useRef<HTMLInputElement>(null)
   const fileInput = React.useRef<HTMLInputElement>(null)
-  const hasFolder = "showDirectoryPicker" in window
+  const hasFolder = !!window.fonteFiles || "showDirectoryPicker" in window
 
   React.useEffect(() => {
     if (step === 2 && source && fonte.file && !fonte.loading && !fonte.error) { setSource(null); setStep(3) }

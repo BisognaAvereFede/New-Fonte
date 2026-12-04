@@ -5,11 +5,12 @@ import { toast, type Confirm } from "@/components/feedback"
 import { DEFAULT_KAM, groupByMonth, monthOf, readKams, type Kams, type Month, type MonthFile } from "@/lib/analitico"
 import { loadFolder, loadOpenFile, saveFolder, saveOpenFile } from "@/lib/storage"
 import { getDefaultKam } from "@/lib/profile"
+import { chooseDesktopFolder, restoreDesktopFolder, hasFolderAccess } from "@/lib/desktop-files"
 
 export type OpenFile = { name: string; lastModified: number; kams: Kams }
 export type Empty = { title: string; text: string; btn: string; action: () => void }
 
-const HAS_FOLDER = "showDirectoryPicker" in window
+const HAS_FOLDER = hasFolderAccess()
 
 export function useFonte(confirm: Confirm) {
   const [dir, setDir] = React.useState<FileSystemDirectoryHandle | null>(null)
@@ -94,8 +95,9 @@ export function useFonte(confirm: Confirm) {
 
   const pickFolder = React.useCallback(async () => {
     try {
-      const d = await window.showDirectoryPicker({ id: "fonte", mode: "readwrite" })
-      await saveFolder(d)
+      const d = window.fonteFiles ? await chooseDesktopFolder() : await window.showDirectoryPicker({ id: "fonte", mode: "readwrite" })
+      if (!d) return
+      if (!window.fonteFiles) await saveFolder(d)
       await openFolder(d)
     } catch (e) {
       if ((e as Error).name !== "AbortError") showError("Non riesco ad aprire la cartella: " + (e as Error).message)
@@ -159,7 +161,7 @@ export function useFonte(confirm: Confirm) {
           action: importClick,
         })
       }
-      const d = await loadFolder()
+      const d = window.fonteFiles ? await restoreDesktopFolder() : await loadFolder()
       if (off) return
       if (!d && savedFile) return void importFile(savedFile)
       if (!d) {
