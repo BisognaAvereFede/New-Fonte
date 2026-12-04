@@ -147,7 +147,7 @@ export function Storico({ fonte, pageClient, newOrder, openClient }: PageProps) 
   const [query, setQuery] = React.useState("")
   const refresh = React.useCallback(() => loadOrders().then(setOrders), [])
   React.useEffect(() => {
-    refresh()
+    void refresh().catch(() => toast.error("Non riesco a leggere lo storico ordini. Controlla i dati o ripristina una copia."))
   }, [refresh, fonte.file?.lastModified])
   if (!orders) return null
 

@@ -21,7 +21,9 @@ export async function cancelOrder(fonte: Fonte, confirm: Confirm, id: number): P
   if (!ok) return null
   const r = await writeOrder(fonte.dir, fonte.currentHandle, o.kam, o.client, o.week, -o.litri, false)
   o.cancelledAt = new Date().toISOString()
-  await saveOrders(list)
+  try { await saveOrders(list) } catch (e) {
+    throw new Error(`L'ordine è stato annullato nell'Excel ma lo storico non è stato aggiornato. Non ripetere l'operazione: verifica il file. La copia precedente è in backup/${r.bname}.`, { cause: e })
+  }
   await fonte.reloadFile(fonte.currentHandle!)
   return `Ordine annullato: tolti ${nf.format(o.litri)} L da ${o.client} (cella ${r.ref}).`
 }

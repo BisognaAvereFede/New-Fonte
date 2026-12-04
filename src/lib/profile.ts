@@ -15,8 +15,9 @@ const set = (k: string, v: string) => {
   try {
     if (v) localStorage.setItem(k, v)
     else localStorage.removeItem(k)
+    return true
   } catch {
-    // browser senza localStorage: il profilo vale solo per questa visita
+    return false
   }
 }
 
@@ -24,7 +25,7 @@ export const getProfileName = () => get(NAME)
 export const setProfileName = (v: string) => set(NAME, v.trim())
 export const getProfilePhoto = () => get(PHOTO)
 export const isOnboardingComplete = () => get(ONBOARDING) === "yes"
-export const completeOnboarding = () => set(ONBOARDING, "yes")
+export const completeOnboarding = () => set(ONBOARDING, "yes") && get(ONBOARDING) === "yes"
 // false se il browser non ha spazio per salvarla
 export const setProfilePhoto = (v: string) => {
   set(PHOTO, v)

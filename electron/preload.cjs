@@ -10,7 +10,11 @@ if (process.platform === "win32") {
 contextBridge.exposeInMainWorld("fonteUpdates", {
   getState: () => ipcRenderer.invoke("updates:state"),
   check: () => ipcRenderer.invoke("updates:check"),
-  install: () => ipcRenderer.invoke("updates:install"),
+  install: (snapshot) => ipcRenderer.invoke("updates:install", snapshot),
+  openBackups: () => ipcRenderer.invoke("backup:open-folder"),
+  chooseBackup: () => ipcRenderer.invoke("backup:choose"),
+  saveBeforeRestore: (snapshot) => ipcRenderer.invoke("backup:save-before-restore", snapshot),
+  saveBackup: (snapshot) => ipcRenderer.invoke("backup:save-manual", snapshot),
   subscribe: (callback) => {
     const handler = (_event, state) => callback(state)
     ipcRenderer.on("updates:state", handler)

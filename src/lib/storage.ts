@@ -8,10 +8,12 @@ function idb<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest 
     req.onupgradeneeded = () => req.result.createObjectStore("kv")
     req.onerror = () => ko(req.error)
     req.onsuccess = () => {
-      const tx = req.result.transaction("kv", mode)
+      const db = req.result
+      const tx = db.transaction("kv", mode)
       const r = fn(tx.objectStore("kv"))
-      tx.oncomplete = () => ok(r ? (r.result as T) : undefined)
-      tx.onerror = () => ko(tx.error)
+      tx.oncomplete = () => { const result = r ? (r.result as T) : undefined; db.close(); ok(result) }
+      tx.onerror = () => { db.close(); ko(tx.error) }
+      tx.onabort = () => { db.close(); ko(tx.error ?? new Error("Operazione annullata")) }
     }
   })
 }
@@ -35,7 +37,7 @@ export type SavedOrder = {
   savedAt: string
   cancelledAt: string | null
 }
-export const loadOrders = async () => (await idb<SavedOrder[]>("readonly", (s) => s.get("orders")).catch(() => undefined)) || []
+export const loadOrders = async () => (await idb<SavedOrder[]>("readonly", (s) => s.get("orders"))) || []
 export const saveOrders = (list: SavedOrder[]) => idb("readwrite", (s) => s.put(list, "orders"))
 
 // Ultimo ordine valido (non annullato) del cliente, in qualsiasi file del mese: per "Ripeti ultimo ordine".

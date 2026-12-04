@@ -31,11 +31,11 @@ export function SchedaCliente({ fonte, favs, name, onClose, newOrder, go }: {
   const kam = fonte.kam
   React.useEffect(() => {
     if (!name) return
-    loadOrders().then(setOrders)
+    loadOrders().then(setOrders).catch(() => toast.error("Non riesco a leggere lo storico ordini."))
     loadNotes().then((n) => {
       setNote(noteOf(n, kam, name))
       setSaved(noteOf(n, kam, name))
-    })
+    }).catch(() => toast.error("Non riesco a leggere le note salvate."))
   }, [name, kam, fonte.file?.lastModified])
 
   const k = fonte.file?.kams[kam]

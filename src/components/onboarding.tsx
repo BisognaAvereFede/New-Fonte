@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { TextField } from "@/components/ui/text-field"
 import { Icon } from "@/components/icon"
 import { Logo } from "@/components/logo"
+import { BackupRestore } from "@/components/updates"
 import { Avanzamento } from "@/components/assistente"
 import { AI_SIZE, installa, nonOra, useAssistente } from "@/lib/assistente"
 import { completeOnboarding, getProfileName, getProfilePhoto, photoFromFile, setProfileName, setProfilePhoto } from "@/lib/profile"
@@ -29,14 +30,15 @@ export function Onboarding({ fonte, onComplete, replay = false }: { fonte: Fonte
   }, [fonte.dir, fonte.file, source, step])
 
   const finish = React.useCallback(() => {
-    completeOnboarding()
+    if (!completeOnboarding()) { setError("Non riesco a salvare la configurazione. Controlla lo spazio disponibile e riprova."); return }
+    setError("")
     onComplete()
   }, [onComplete])
 
   const saveProfile = () => {
     const trimmed = name.trim()
     if (!trimmed) return setError("Scrivi il nome che vuoi vedere nell'app.")
-    setProfileName(trimmed)
+    if (!setProfileName(trimmed)) return setError("Non riesco a salvare il profilo. Controlla lo spazio disponibile e riprova.")
     setName(trimmed)
     setError("")
     setStep(2)
@@ -88,6 +90,7 @@ export function Onboarding({ fonte, onComplete, replay = false }: { fonte: Fonte
               </div>
               <TextField autoFocus label="Nome" placeholder="Il tuo nome" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveProfile()} error={error || undefined} />
               <div className="f-onboard__footer"><span /><Button iconRight={<Icon icon={ArrowRight01Icon} />} onClick={saveProfile}>Continua</Button></div>
+              {!replay && <div style={{ marginTop: 20 }}><BackupRestore /></div>}
             </>
           ) : step === 2 ? (
             <>
@@ -120,6 +123,7 @@ export function Onboarding({ fonte, onComplete, replay = false }: { fonte: Fonte
                 <div><strong>Anteprima di Nami</strong><small>{installed ? "Anteprima attiva." : `Facoltativo · il futuro modello potrà occupare ${AI_SIZE}`}</small></div>
               </div>
               {progress != null && <Avanzamento progress={progress} />}
+              {error && <p className="f-onboard__status" role="alert">{error}</p>}
               <div className="f-onboard__footer">
                 <Button variant="ghost" icon={<Icon icon={ArrowLeft01Icon} />} disabled={progress != null} onClick={() => setStep(2)}>Indietro</Button>
                 {installed ? (

@@ -1,5 +1,7 @@
-const { app, BrowserWindow, shell, ipcMain } = require("electron")
+const { app, BrowserWindow, shell, ipcMain, dialog } = require("electron")
 const path = require("node:path")
+const fs = require("node:fs/promises")
+const { saveBackup } = require("./backup-store.cjs")
 const { autoUpdater } = require("electron-updater")
 
 // Keep the existing desktop profile when the product's display name changes.
@@ -11,7 +13,8 @@ function setUpdate(status, details = {}) {
   for (const win of BrowserWindow.getAllWindows()) win.webContents.send("updates:state", updateState)
 }
 autoUpdater.autoDownload = true
-autoUpdater.autoInstallOnAppQuit = true
+// Never install on an ordinary quit: installation must first make a verified backup.
+autoUpdater.autoInstallOnAppQuit = false
 autoUpdater.on("checking-for-update", () => setUpdate("checking"))
 autoUpdater.on("update-available", (info) => setUpdate("downloading", { availableVersion: info.version, percent: 0 }))
 autoUpdater.on("download-progress", (info) => setUpdate("downloading", { availableVersion: updateState.availableVersion, percent: Math.round(info.percent) }))
@@ -27,7 +30,31 @@ async function checkUpdates() {
 }
 ipcMain.handle("updates:state", () => updateState)
 ipcMain.handle("updates:check", async () => { void checkUpdates(); return updateState })
-ipcMain.handle("updates:install", () => { if (updateState.status === "ready") autoUpdater.quitAndInstall() })
+const backupDir = () => path.join(app.getPath("appData"), "Fonte - copie di sicurezza")
+ipcMain.handle("updates:install", async (_event, snapshot) => {
+  if (updateState.status !== "ready") throw new Error("Nessun aggiornamento pronto.")
+  await saveBackup(backupDir(), snapshot, "prima-aggiornamento")
+  autoUpdater.quitAndInstall()
+})
+ipcMain.handle("backup:save-before-restore", async (_event, snapshot) => { await saveBackup(backupDir(), snapshot, "prima-ripristino") })
+ipcMain.handle("backup:save-manual", async (_event, snapshot) => { await saveBackup(backupDir(), snapshot, "manuale") })
+ipcMain.handle("backup:choose", async (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender)
+  if (!win) throw new Error("Finestra non disponibile.")
+  const dir = backupDir()
+  await fs.mkdir(dir, { recursive: true })
+  const result = await dialog.showOpenDialog(win, { title: "Scegli una copia di Fonte", defaultPath: dir, properties: ["openFile"], filters: [{ name: "Copia Fonte", extensions: ["json"] }] })
+  if (result.canceled || !result.filePaths[0]) return null
+  const stat = await fs.stat(result.filePaths[0])
+  if (stat.size > 256 * 1024 * 1024) throw new Error("Copia troppo grande.")
+  return JSON.parse(await fs.readFile(result.filePaths[0], "utf8"))
+})
+ipcMain.handle("backup:open-folder", async () => {
+  const dir = backupDir()
+  await fs.mkdir(dir, { recursive: true })
+  const error = await shell.openPath(dir)
+  if (error) throw new Error(error)
+})
 ipcMain.on("window:theme", (event, dark) => {
   if (typeof dark !== "boolean") return
   const win = BrowserWindow.fromWebContents(event.sender)
