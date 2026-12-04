@@ -23,7 +23,7 @@ test("desktop monthly files: select, save, backup, reopen and protect locked fil
   const handlers = new Map()
   const updater = new EventEmitter()
   const electron = {
-    app: { isPackaged: false, getVersion: () => "test", getPath: () => profile, whenReady: () => new Promise(() => {}), on() {} },
+    app: { isPackaged: false, getVersion: () => "test", getPath: () => profile, requestSingleInstanceLock: () => true, whenReady: () => new Promise(() => {}), on() {} },
     BrowserWindow: { getAllWindows: () => [], fromWebContents: () => ({}) },
     shell: {}, dialog: { showOpenDialog: async () => ({ canceled: false, filePaths: [folder] }) },
     ipcMain: { handle: (name, fn) => handlers.set(name, fn), on() {} },
