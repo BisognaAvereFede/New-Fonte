@@ -230,7 +230,7 @@ export function CommandMenu({ open, setOpen, fonte, favs, go, openClient, setThe
 
 /* ---------- Account (niente login: tutto resta su questo PC) ---------- */
 const THEME = { light: "Chiaro", dark: "Scuro", system: "Come il sistema" } as const
-const HAS_FOLDER = typeof window !== "undefined" && "showDirectoryPicker" in window
+const HAS_FOLDER = typeof window !== "undefined" && (!!window.fonteFiles || "showDirectoryPicker" in window)
 
 // Il profilo in fondo alla sidebar: agente e mese di adesso, nome, impostazioni e tema
 function Account({ fonte, theme, setTheme, onHelp, onOnboarding }: { fonte: Fonte; theme: Theme; setTheme: (t: Theme) => void; onHelp: () => void; onOnboarding: () => void }) {

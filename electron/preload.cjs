@@ -1,4 +1,13 @@
 const { contextBridge, ipcRenderer } = require("electron")
+contextBridge.exposeInMainWorld("fonteFiles", {
+  choose: () => ipcRenderer.invoke("monthly:choose"),
+  restore: () => ipcRenderer.invoke("monthly:restore"),
+  list: (area) => ipcRenderer.invoke("monthly:list", area),
+  stat: (area, name) => ipcRenderer.invoke("monthly:stat", area, name),
+  read: (area, name) => ipcRenderer.invoke("monthly:read", area, name),
+  mkdirBackup: () => ipcRenderer.invoke("monthly:mkdir-backup"),
+  write: (area, name, bytes, exclusive) => ipcRenderer.invoke("monthly:write", area, name, bytes, exclusive),
+})
 contextBridge.exposeInMainWorld("fonteNami", {
   status: () => ipcRenderer.invoke("nami:status"),
   install: () => ipcRenderer.invoke("nami:install"),
