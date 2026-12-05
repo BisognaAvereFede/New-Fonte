@@ -1,0 +1,30 @@
+name: Windows release
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist:win -- --publish never
+      - name: Upload Windows installer and update metadata
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          $files = Get-ChildItem release -File | Where-Object { $_.Extension -in '.exe', '.yml', '.blockmap' }
+          if (-not ($files | Where-Object { $_.Extension -eq '.exe' }) -or -not ($files | Where-Object { $_.Extension -eq '.yml' })) { throw 'Missing installer or updater metadata' }
+          gh release upload $env:RELEASE_TAG @($files.FullName)
+          if ($LASTEXITCODE -ne 0) { throw 'Release upload failed' }

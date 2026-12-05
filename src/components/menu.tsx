@@ -165,7 +165,7 @@ export function PageMenu({ fonte, favs, go, newOrder, openClient, children }: Om
     return extra.length && list.length ? [...list, { ...extra[0], divider: true }] : [...list, ...extra]
   }
   return (
-    <ContextMenu aria-label="Azioni" items={withCopy} onOpenChange={(o) => o && loadOrders().then(setOrders)}>
+    <ContextMenu aria-label="Azioni" items={withCopy} onOpenChange={(o) => o && loadOrders().then(setOrders).catch(() => toast.error("Non riesco a leggere lo storico ordini."))}>
       {children}
     </ContextMenu>
   )

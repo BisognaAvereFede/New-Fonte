@@ -1,14 +1,49 @@
 {
   "name": "fonte",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0-beta.7",
+  "main": "electron/main.cjs",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview --port 4321 --strictPort"
+    "preview": "vite preview --port 4321 --strictPort",
+    "desktop": "npm run build && electron .",
+    "test": "node --test tests/*.test.cjs",
+    "dist:win": "npm run build && electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "it.newfonte.desktop",
+    "productName": "Fonte",
+    "artifactName": "Fonte-Setup-${version}.${ext}",
+    "files": [
+      "dist/**/*",
+      "electron/**/*"
+    ],
+    "npmRebuild": false,
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "BisognaAvereFede",
+        "repo": "New-Fonte"
+      }
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
   },
   "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
     "@hugeicons/core-free-icons": "4.4.0",
     "@tiptap/extension-table": "^3.35.1",
     "@tiptap/extension-task-item": "^3.35.1",
@@ -23,14 +58,14 @@
     "react-dom": "19.3.1",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
-    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
-  },
-  "devDependencies": {
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "24.19.4",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "tailwindcss": "^4.3.5",
     "typescript": "6.0.3",
     "vite": "8.3.8"

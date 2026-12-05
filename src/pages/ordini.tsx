@@ -164,7 +164,7 @@ function OrderEditor({ fonte, favs, preset, openClient, initialDraft, onBack, ba
 
   const refresh = React.useCallback(async () => setOrders(await loadOrders()), [])
   React.useEffect(() => {
-    refresh()
+    void refresh().catch(() => toast.error("Non riesco a leggere lo storico ordini. Controlla i dati o ripristina una copia."))
   }, [refresh, file.lastModified])
 
   const repeat = React.useCallback((o: SavedOrder) => {
@@ -260,16 +260,19 @@ function OrderEditor({ fonte, favs, preset, openClient, initialDraft, onBack, ba
     setState("saving")
     const t0 = Date.now()
     try {
+      // Do not change the workbook if the existing order history cannot be read.
+      const list = await loadOrders()
       const r = await writeOrder(fonte.dir, fonte.currentHandle, fonte.kam, name, w, litri, isNew)
       // il caricamento resta visibile almeno 0,8 s: si capisce che sta salvando
       await new Promise((res) => setTimeout(res, Math.max(0, 800 - (Date.now() - t0))))
-      const list = await loadOrders()
       const id = Date.now()
       list.push({
         id, file: file.name, kam: fonte.kam, client: name, week: w, litri, date, delivery, number: number.trim(),
         lines: ls.filter((x) => x.ped), savedAt: new Date().toISOString(), cancelledAt: null,
       })
-      await saveOrders(list)
+      try { await saveOrders(list) } catch (e) {
+        throw new Error(`L'ordine è stato scritto nell'Excel ma non nello storico di Fonte. Non salvarlo di nuovo: verifica il file. La copia precedente è in backup/${r.bname}.`, { cause: e })
+      }
       clear()
       setQ("")
       await fonte.reloadFile(fonte.currentHandle!)

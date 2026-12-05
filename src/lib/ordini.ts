@@ -132,7 +132,7 @@ function findRow(ws: XLSX.WorkSheet, client: string): { row: number | null; stop
 
 // Legge il file fresco, fa il backup, cambia le celle, scrive e ricontrolla. Unico punto che scrive.
 export async function previewOrder(handle: FileSystemFileHandle | undefined, kam: string, client: string, week: number, delta: number, allowNew: boolean) {
-  if (!handle) throw new Error("Per salvare serve la cartella dei file mensili (Chrome o Edge).")
+  if (!handle) throw new Error("Per salvare, collega la cartella dei file mensili nelle impostazioni.")
   const ws = XLSX.read(await (await handle.getFile()).arrayBuffer(), { type: "array" }).Sheets[kam]
   if (!ws) throw new Error(`Nel file non c'è più il foglio "${kam}".`)
   const found = findRow(ws, client)
@@ -155,7 +155,7 @@ export async function writeOrder(
   delta: number,
   allowNew: boolean
 ) {
-  if (!dir || !handle) throw new Error("Per salvare serve la cartella dei file mensili (Chrome o Edge).")
+  if (!dir || !handle) throw new Error("Per salvare, collega la cartella dei file mensili nelle impostazioni.")
   if ((await dir.queryPermission({ mode: "readwrite" })) !== "granted" && (await dir.requestPermission({ mode: "readwrite" })) !== "granted")
     throw new Error("Il browser non ha dato il permesso di scrivere nella cartella.")
   if (await openInExcel(dir, handle.name)) throw new Error(`"${handle.name}" è aperto in Excel: chiudilo e riprova. Non è stato cambiato nulla.`)
